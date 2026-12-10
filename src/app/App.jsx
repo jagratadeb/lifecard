@@ -1,6 +1,12 @@
-function App() {
+import {auth, db} from "../firebase/firebaseClient";
+
+function App(){
+  console.log(auth.app.options.projectId);
+  
   return (
-    <h1>LifeCard</h1>
+    <div>
+      <h1>LifeCard</h1>
+    </div>
   );
 }
 
