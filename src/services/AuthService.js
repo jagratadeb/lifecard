@@ -21,7 +21,7 @@ function validatePassword(password) {
 function friendlyError(error) {
   switch (error.code) {
     case "auth/email-already-in-use":
-      return "An account already exits with this email address.";
+      return "An account already exists with this email address.";
 
     case "auth/weak-password":
       return "Password must be at least 8 characters long and contain uppercase, lowercase, number, and special character.";
@@ -53,8 +53,6 @@ export async function register(email, password) {
 }
 
 export async function login(email, password) {
-  validatePassword(password);
-
   try {
     return await signInWithEmailAndPassword(auth, email, password);
   } catch (error) {
