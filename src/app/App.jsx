@@ -1,11 +1,15 @@
-import {auth, db} from "../firebase/firebaseClient";
+import {useAuth} from "../hooks/useAuth.jsx";
 
 function App(){
-  console.log(auth.app.options.projectId);
-  
+  const {user, loading} = useAuth();
+
+  if(loading){
+    return <h2>Loading...</h2>
+  }
+
   return (
     <div>
-      <h1>LifeCard</h1>
+      {user? <h2>Signed In</h2> : <h2>Signed Out</h2>}
     </div>
   );
 }
