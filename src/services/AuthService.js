@@ -34,7 +34,7 @@ function friendlyError(error) {
       return "Email or password is incorrect.";
 
     case "auth/popup-blocked":
-      return "our browser blocked the sign-in popup. Please allow popups and try again.";
+      return "Your browser blocked the sign-in popup. Please allow popups and try again.";
 
     case "auth/popup-closed-by-user":
       return "Google sign-in was canceled before completion.";
@@ -85,6 +85,10 @@ export async function resetPassword(email) {
 }
 
 export const loginWithGoogle = async () => {
-  const provider = new GoogleAuthProvider();
-  return signInWithPopup(auth, provider);
+  try {
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(auth, provider);
+  } catch (error) {
+    throw new Error(friendlyError(error), { cause: error });
+  }
 };

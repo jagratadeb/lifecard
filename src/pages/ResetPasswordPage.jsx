@@ -16,8 +16,17 @@ export default function ResetPasswordPage(){
         try{
             await resetPassword(email);
             setMessage("If that email has an account, we have sent a link.");
-        } catch {
-            setMessage("If that email has an account, we have sent a link.");
+        } catch (error) {
+            const code = error.cause?.code;
+
+            if (
+                code === "auth/network-request-failed" ||
+                code === "auth/too-many-requests"
+            ) {
+                setMessage(error.message);
+            } else {
+                setMessage("If that email has an account, we have sent a link.");
+            }
         } finally {
             setSubmitting(false);
         }
