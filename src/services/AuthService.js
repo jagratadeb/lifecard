@@ -3,6 +3,8 @@ import {
   signInWithEmailAndPassword,
   signOut,
   sendPasswordResetEmail,
+  signInWithPopup,
+  GoogleAuthProvider,
 } from "firebase/auth";
 
 import { auth } from "../firebase/firebaseClient";
@@ -30,6 +32,12 @@ function friendlyError(error) {
     case "auth/user-not-found":
     case "auth/wrong-password":
       return "Email or password is incorrect.";
+
+    case "auth/popup-blocked":
+      return "Your browser blocked the sign-in popup. Please allow popups and try again.";
+
+    case "auth/popup-closed-by-user":
+      return "Google sign-in was canceled before completion.";
 
     case "auth/too-many-requests":
       return "Too many attempts. Please try again later.";
@@ -75,3 +83,12 @@ export async function resetPassword(email) {
     throw new Error(friendlyError(error), { cause: error });
   }
 }
+
+export const loginWithGoogle = async () => {
+  try {
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(auth, provider);
+  } catch (error) {
+    throw new Error(friendlyError(error), { cause: error });
+  }
+};

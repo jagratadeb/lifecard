@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../services/AuthService";
+import { loginWithGoogle } from "../services/AuthService";
 
 export default function LoginPage(){
     const navigate = useNavigate();
@@ -25,6 +26,21 @@ export default function LoginPage(){
             setSubmitting(false);
         }
     }
+
+    async function handleGoogleLogin() {
+      try {
+        setError("");
+        setSubmitting(true);
+        
+        await loginWithGoogle();
+        navigate("/dashboard");
+      } catch (error) {
+        setError("Google sign in failed.");
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
     return ( 
     <div>
       <h1>Login</h1>
@@ -67,9 +83,16 @@ export default function LoginPage(){
       </p>
 
       <p>
-        <a href="#/reset-password">
+        <Link to="/reset-password">
           Forgot password?
-        </a>
+        </Link>
       </p>
+
+      <button 
+      onClick={handleGoogleLogin}
+      disabled={submitting}>
+        {submitting ? "Signing In..." : "Continue with Google"}
+      </button>
+
     </div>);
 }
