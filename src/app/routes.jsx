@@ -5,6 +5,7 @@ import RegisterPage from "../pages/RegisterPage";
 import DashboardPage from "../pages/DashboardPage"
 import RequireAuth from "../components/RequireAuth";
 import ResetPasswordPage from "../pages/ResetPasswordPage";
+import ConsentPage from "../pages/ConsentPage";
 
 function PublicHome() {
   return <Navigate to="/login" replace />;
@@ -26,6 +27,7 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage/>}/>
+      <Route path="/consent" element={<ConsentPage/>}/>
       <Route path="/e/:token" element={<PublicProfilePage />} />
 
 

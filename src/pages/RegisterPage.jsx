@@ -27,7 +27,7 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      await register(email, password);
+      await register(email, password, consent);
       navigate("/dashboard");
     } catch {
       setError(

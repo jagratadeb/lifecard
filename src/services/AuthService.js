@@ -5,9 +5,12 @@ import {
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
+  onAuthStateChanged,
 } from "firebase/auth";
 
 import { auth } from "../firebase/firebaseClient";
+
+import { createUserDoc, getUserDoc } from "../repositories/UserRepository";
 
 function validatePassword(password) {
   const passwordRegex =
@@ -50,14 +53,60 @@ function friendlyError(error) {
   }
 }
 
-export async function register(email, password) {
+export function observeAuth(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
+export async function register(email, password, consent) {
   validatePassword(password);
 
+  if (consent !== true) {
+    throw new Error("You must accept the privacy consent.");
+  }
+
+  let result;
+
   try {
-    return await createUserWithEmailAndPassword(auth, email, password);
+    result = await createUserWithEmailAndPassword(auth, email, password);
   } catch (error) {
     throw new Error(friendlyError(error), { cause: error });
   }
+
+  try {
+    await createUserDoc(result.user.uid, "v1.0");
+  } catch (error) {
+    throw new Error(
+      "Account created, but consent could not be saved. Please complete consent before continuing.",
+      { cause: error },
+    );
+  }
+
+  return result;
+}
+
+export async function checkUserDocument(uid) {
+  const userDoc = await getUserDoc(uid);
+  return userDoc !== null;
+}
+
+export async function saveUserConsent(uid) {
+  const currentUser = auth.currentUser;
+
+  if (!currentUser || currentUser.uid !== uid) {
+    throw new Error("Authentication required.");
+  }
+
+  const existingDoc = await getUserDoc(uid);
+
+  if (existingDoc !== null) {
+    return;
+  }
+
+  if (auth.currentUser?.uid !== uid) {
+    throw new Error("Authentication changed.");
+  }
+
+  await createUserDoc(uid, "v1.0");
 }
 
 export async function login(email, password) {
