@@ -5,6 +5,7 @@ import {
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
+  onAuthStateChanged,
 } from "firebase/auth";
 
 import { auth } from "../firebase/firebaseClient";
@@ -52,6 +53,10 @@ function friendlyError(error) {
   }
 }
 
+export function observeAuth(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
 export async function register(email, password, consent) {
   validatePassword(password);
 
@@ -81,12 +86,27 @@ export async function register(email, password, consent) {
 
 export async function checkUserDocument(uid) {
   const userDoc = await getUserDoc(uid);
+  return userDoc !== null;
+}
 
-  if (userDoc === null) {
-    return false;
+export async function saveUserConsent(uid) {
+  const currentUser = auth.currentUser;
+
+  if (!currentUser || currentUser.uid !== uid) {
+    throw new Error("Authentication required.");
   }
 
-  return true;
+  const existingDoc = await getUserDoc(uid);
+
+  if (existingDoc !== null) {
+    return;
+  }
+
+  if (auth.currentUser?.uid !== uid) {
+    throw new Error("Authentication changed.");
+  }
+
+  await createUserDoc(uid, "v1.0");
 }
 
 export async function login(email, password) {
