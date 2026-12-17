@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { onAuthStateChanged } from "firebase/auth";
 
-import { auth } from "../firebase/firebaseClient";
 import {
-  createUserDoc,
-  getUserDoc
-} from "../repositories/UserRepository";
+  observeAuth,
+  checkUserDocument,
+  saveUserConsent
+} from "../services/AuthService";
 
 export default function ConsentPage() {
   const navigate = useNavigate();
@@ -18,31 +17,58 @@ export default function ConsentPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    let active = true;
+    let requestId = 0;
+
+    const unsubscribe = observeAuth(async (currentUser) => {
+      const currentRequest = ++requestId;
+
+      if (!active) return;
+
+      setLoading(true);
+      setUser(null);
+      setConsent(false);
+      setError("");
+
       if (!currentUser) {
-        setLoading(false);
         navigate("/login", { replace: true });
         return;
       }
 
       try {
-        const existingDoc = await getUserDoc(currentUser.uid);
+        const hasUserDoc = await checkUserDocument(currentUser.uid);
 
-        if (existingDoc !== null) {
+        if (!active || currentRequest !== requestId) {
+          return;
+        }
+
+        if (hasUserDoc) {
           navigate("/dashboard", { replace: true });
           return;
         }
 
         setUser(currentUser);
+
       } catch (err) {
+        if (!active || currentRequest !== requestId) {
+          return;
+        }
+
         console.error("User document check failed:", err);
         setError("Unable to verify your account. Please try again.");
+
       } finally {
-        setLoading(false);
+        if (active && currentRequest === requestId) {
+          setLoading(false);
+        }
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      requestId++;
+      unsubscribe();
+    };
   }, [navigate]);
 
   // Save user consent
@@ -63,9 +89,10 @@ export default function ConsentPage() {
     setSubmitting(true);
 
     try {
-      await createUserDoc(user.uid, "v1.0");
+      await saveUserConsent(user.uid);
 
       navigate("/dashboard", { replace: true });
+
     } catch (err) {
       console.error("Consent save failed:", err);
       setError("Unable to save consent. Please try again.");
