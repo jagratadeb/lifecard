@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { login } from "../services/AuthService";
-import { loginWithGoogle } from "../services/AuthService";
+
+import {
+  login,
+  loginWithGoogle,
+  checkUserDocument
+} from "../services/AuthService";
 
 export default function LoginPage(){
     const navigate = useNavigate();
@@ -18,27 +22,52 @@ export default function LoginPage(){
         setSubmitting(true);
 
         try {
-            await login(email, password);
-            navigate("/dashboard");
-        } catch {
-            setError("Unable to sign in. Please check your email and password.");
+            const result = await login(email, password);
+
+            const hasUserDoc = await checkUserDocument(
+                result.user.uid
+            );
+
+            if (!hasUserDoc) {
+                navigate("/consent", { replace: true });
+            } else {
+                navigate("/dashboard", { replace: true });
+            }
+
+        } catch (error) {
+            console.error("Login error:", error);
+            setError("Unable to sign in or verify your account. Please try again.");
         } finally {
             setSubmitting(false);
         }
     }
 
-    async function handleGoogleLogin() {
-      try {
+
+      async function handleGoogleLogin(e) {
+        e.preventDefault();
+
         setError("");
         setSubmitting(true);
-        
-        await loginWithGoogle();
-        navigate("/dashboard");
-      } catch (error) {
-        setError("Google sign in failed.");
-      } finally {
-        setSubmitting(false);
-      }
+
+        try {
+            const result = await loginWithGoogle();
+
+            const hasUserDoc = await checkUserDocument(
+                result.user.uid
+            );
+
+            if (!hasUserDoc) {
+                navigate("/consent", { replace: true });
+            } else {
+                navigate("/dashboard", { replace: true });
+            }
+
+        } catch (error) {
+            console.error("Google login error:", error);
+            setError("Google sign in or account verification failed.");
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return ( 

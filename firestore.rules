@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid;
+    }
+
+    function validUserDocument() {
+      return request.resource.data.keys().hasOnly([
+        'consentVersion',
+        'createdAt',
+        'consentAt'
+      ])
+      && request.resource.data.keys().hasAll([
+        'consentVersion',
+        'createdAt',
+        'consentAt'
+      ])
+      && request.resource.data.consentVersion is string
+      && request.resource.data.consentVersion.size() > 0
+      && request.resource.data.createdAt == request.time
+      && request.resource.data.consentAt == request.time;
+    }
+
+    match /users/{uid} {
+
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+                    && validUserDocument();
+
+      allow list, update, delete: if false;
+    }
+  }
+}
